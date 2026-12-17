@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>자신이 상상하는 나의 초상화 그리기</title>
+  <style>
+    :root {
+      --bg: #f6f3ee;
+      --panel: #ffffff;
+      --text: #2a2420;
+      --muted: #786d64;
+      --accent: #3d5a45;
+      --border: #e0d9ce;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 18px 14px 28px;
+      touch-action: manipulation;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 16px;
+      max-width: 720px;
+    }
+    .badge {
+      display: inline-block;
+      background: #e9f0eb;
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    header h1 {
+      font-size: 1.45rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+    header p {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+    .app {
+      width: 100%;
+      max-width: 1020px;
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 840px) {
+      .app { grid-template-columns: 1fr; }
+    }
+    .canvas-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.05);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 600px;
+      aspect-ratio: 3 / 4;
+      background: #ffffff;
+      border: 1px solid #e6dfd5;
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #guideLayer {
+      pointer-events: none;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .section-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 8px;
+      letter-spacing: 0.02em;
+    }
+    .tools, .actions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #faf8f4;
+      color: var(--text);
+      padding: 9px 10px;
+      border-radius: 9px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { background: #efebe3; }
+    button.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    button.primary {
+      background: #2a2420;
+      color: #fff;
+      border-color: #2a2420;
+    }
+    button.primary:hover { background: #433a33; }
+    .palette {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+    .swatch {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 7px;
+      border: 1.5px solid rgba(0,0,0,0.12);
+      cursor: pointer;
+      padding: 0;
+    }
+    .swatch.active {
+      outline: 2.5px solid #2a2420;
+      outline-offset: 1px;
+    }
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    input[type="color"] {
+      width: 40px;
+      height: 32px;
+      border: none;
+      background: none;
+      cursor: pointer;
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      margin-top: 6px;
+    }
+    input[type="range"] { flex: 1; }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.83rem;
+      background: #f9f6f0;
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+    .hint {
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: var(--muted);
+      background: #f9f6f0;
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="badge">SELF PORTRAIT</div>
+    <h1>자신이 상상하는 자신의 모습을 표현해보세요!</h1>
+    <p>가운데 얼굴 윤곽을 바탕으로 이목구비, 머리스타일, 표정, 옷, 배경을 자유롭게 그려 나만의 초상화를 완성해 보세요.</p>
+  </header>
+
+  <main class="app">
+    <section class="canvas-card">
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="bgCanvas" width="900" height="1200"></canvas>
+        <canvas id="drawCanvas" width="900" height="1200"></canvas>
+        <canvas id="guideLayer" width="900" height="1200"></canvas>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div>
+        <div class="section-title">그리기 도구</div>
+        <div class="tools">
+          <button id="toolPen" class="active">🖊️ 펜</button>
+          <button id="toolBrush">🖌️ 부드러운 붓</button>
+          <button id="toolMarker">🖍️ 형광/채색 마커</button>
+          <button id="toolEraser">🧽 지우개</button>
+        </div>
+        <div class="slider-row">
+          <span>굵기</span>
+          <input id="brushSize" type="range" min="2" max="48" value="8" />
+          <span id="brushVal">8px</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">색상 팔레트</div>
+        <div class="palette" id="palette"></div>
+        <div class="color-row">
+          <input type="color" id="colorPicker" value="#2a2420" />
+          <span style="font-size:0.8rem; color:var(--muted);">원하는 색 직접 고르기</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">밑그림 옵션</div>
+        <div class="toggle-row">
+          <span>얼굴 가이드선 보기</span>
+          <input type="checkbox" id="toggleGuide" checked />
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">작업 관리</div>
+        <div class="actions">
+          <button id="btnUndo">↩️ 실행 취소</button>
+          <button id="btnClear">🗑️ 전체 지우기</button>
+          <button id="btnSave" class="primary" style="grid-column: span 2;">💾 내 초상화 저장하기 (PNG)</button>
+        </div>
+      </div>
+
+      <div class="hint">
+        💡 <b>팁</b><br/>
+        • <b>부드러운 붓</b>은 옅고 자연스러운 볼터치나 음영 표현에 좋아요.<br/>
+        • <b>저장하기</b>를 누르면 가이드선과 그린 그림이 합쳐져 깔끔한 PNG 파일로 저장됩니다.
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const bgCanvas = document.getElementById('bgCanvas');
+    const bgCtx = bgCanvas.getContext('2d');
+    const drawCanvas = document.getElementById('drawCanvas');
+    const drawCtx = drawCanvas.getContext('2d');
+    const guideCanvas = document.getElementById('guideLayer');
+    const guideCtx = guideCanvas.getContext('2d');
+
+    const brushSizeInput = document.getElementById('brushSize');
+    const brushVal = document.getElementById('brushVal');
+    const colorPicker = document.getElementById('colorPicker');
+    const paletteEl = document.getElementById('palette');
+    const toggleGuide = document.getElementById('toggleGuide');
+
+    const COLORS = [
+      '#2a2420', '#5c4b40', '#8d6e63', '#b08968', '#ddb892', '#f3d5b5',
+      '#ffe5d9', '#f8d5b8', '#e0ac82', '#c68657', '#8d5524', '#ffffff',
+      '#e63946', '#f28482', '#f4a261', '#fcbf49', '#2a9d8f', '#3d5a45',
+      '#457b9d', '#1d3557', '#6c91b8', '#9b5de5', '#f15bb5', '#8c857b'
+    ];
+
+    let currentTool = 'pen';
+    let currentColor = '#2a2420';
+    let isDrawing = false;
+    let lastX = 0, lastY = 0;
+    let history = [];
+
+    // 흰 배경 채우기
+    bgCtx.fillStyle = '#ffffff';
+    bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+
+    // 얼굴 윤곽, 귀, 목·어깨 기본 가이드선만 그리기 (이목구비 없음)
+    function drawFaceGuide() {
+      guideCtx.clearRect(0, 0, guideCanvas.width, guideCanvas.height);
+      if (!toggleGuide.checked) return;
+
+      const cx = guideCanvas.width / 2;
+      const cy = 540;
+
+      guideCtx.save();
+      guideCtx.strokeStyle = '#6f675f';
+      guideCtx.lineWidth = 5;
+      guideCtx.lineCap = 'round';
+      guideCtx.lineJoin = 'round';
+
+      // 목 & 어깨 라인
+      guideCtx.beginPath();
+      guideCtx.moveTo(cx - 72, cy + 215);
+      guideCtx.quadraticCurveTo(cx - 76, cy + 285, cx - 105, cy + 315);
+      guideCtx.quadraticCurveTo(cx - 210, cy + 345, cx - 265, cy + 430);
+      guideCtx.stroke();
+
+      guideCtx.beginPath();
+      guideCtx.moveTo(cx + 72, cy + 215);
+      guideCtx.quadraticCurveTo(cx + 76, cy + 285, cx + 105, cy + 315);
+      guideCtx.quadraticCurveTo(cx + 210, cy + 345, cx + 265, cy + 430);
+      guideCtx.stroke();
+
+      // 귀 (좌/우)
+      guideCtx.beginPath();
+      guideCtx.moveTo(cx - 178, cy - 22);
+      guideCtx.bezierCurveTo(cx - 228, cy - 30, cx - 228, cy + 88, cx - 170, cy + 82);
+      guideCtx.stroke();
+
+      guideCtx.beginPath();
+      guideCtx.moveTo(cx + 178, cy - 22);
+      guideCtx.bezierCurveTo(cx + 228, cy - 30, cx + 228, cy + 88, cx + 170, cy + 82);
+      guideCtx.stroke();
+
+      // 얼굴 라인 (부드러운 계란형)
+      guideCtx.beginPath();
+      guideCtx.moveTo(cx - 180, cy - 30);
+      guideCtx.bezierCurveTo(cx - 182, cy - 245, cx + 182, cy - 245, cx + 180, cy - 30);
+      guideCtx.bezierCurveTo(cx + 178, cy + 145, cx + 95, cy + 235, cx, cy + 238);
+      guideCtx.bezierCurveTo(cx - 95, cy + 235, cx - 178, cy + 145, cx - 180, cy - 30);
+      guideCtx.stroke();
+
+      guideCtx.restore();
+    }
+
+    function initPalette() {
+      COLORS.forEach(color => {
+        const btn = document.createElement('button');
+        btn.className = 'swatch' + (color === currentColor ? ' active' : '');
+        btn.style.background = color;
+        btn.title = color;
+        btn.addEventListener('click', () => {
+          currentColor = color;
+          colorPicker.value = color;
+          document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+          btn.classList.add('active');
+          if (currentTool === 'eraser') setTool('pen');
+        });
+        paletteEl.appendChild(btn);
+      });
+    }
+
+    colorPicker.addEventListener('input', (e) => {
+      currentColor = e.target.value;
+      document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+      if (currentTool === 'eraser') setTool('pen');
+    });
+
+    brushSizeInput.addEventListener('input', (e) => {
+      brushVal.textContent = e.target.value + 'px';
+    });
+
+    function setTool(tool) {
+      currentTool = tool;
+      document.getElementById('toolPen').classList.toggle('active', tool === 'pen');
+      document.getElementById('toolBrush').classList.toggle('active', tool === 'brush');
+      document.getElementById('toolMarker').classList.toggle('active', tool === 'marker');
+      document.getElementById('toolEraser').classList.toggle('active', tool === 'eraser');
+    }
+
+    document.getElementById('toolPen').addEventListener('click', () => setTool('pen'));
+    document.getElementById('toolBrush').addEventListener('click', () => setTool('brush'));
+    document.getElementById('toolMarker').addEventListener('click', () => setTool('marker'));
+    document.getElementById('toolEraser').addEventListener('click', () => setTool('eraser'));
+    toggleGuide.addEventListener('change', drawFaceGuide);
+
+    function pushHistory() {
+      if (history.length > 30) history.shift();
+      history.push(drawCtx.getImageData(0, 0, drawCanvas.width, drawCanvas.height));
+    }
+
+    function getCoords(e) {
+      const rect = drawCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) * (drawCanvas.width / rect.width),
+        y: (clientY - rect.top) * (drawCanvas.height / rect.height)
+      };
+    }
+
+    function configureStroke() {
+      const size = Number(brushSizeInput.value);
+      drawCtx.lineCap = 'round';
+      drawCtx.lineJoin = 'round';
+      drawCtx.lineWidth = size;
+
+      if (currentTool === 'eraser') {
+        drawCtx.globalCompositeOperation = 'destination-out';
+        drawCtx.globalAlpha = 1;
+        drawCtx.shadowBlur = 0;
+        drawCtx.strokeStyle = '#000000';
+      } else {
+        drawCtx.globalCompositeOperation = 'source-over';
+        drawCtx.strokeStyle = currentColor;
+        if (currentTool === 'pen') {
+          drawCtx.globalAlpha = 1;
+          drawCtx.shadowBlur = 0;
+        } else if (currentTool === 'brush') {
+          drawCtx.globalAlpha = 0.28;
+          drawCtx.shadowBlur = size * 0.6;
+          drawCtx.shadowColor = currentColor;
+        } else if (currentTool === 'marker') {
+          drawCtx.globalAlpha = 0.45;
+          drawCtx.shadowBlur = 0;
+        }
+      }
+    }
+
+    function startDraw(e) {
+      e.preventDefault();
+      pushHistory();
+      isDrawing = true;
+      const { x, y } = getCoords(e);
+      lastX = x;
+      lastY = y;
+      configureStroke();
+      drawCtx.beginPath();
+      drawCtx.moveTo(x, y);
+      drawCtx.lineTo(x + 0.1, y + 0.1);
+      drawCtx.stroke();
+    }
+
+    function moveDraw(e) {
+      if (!isDrawing) return;
+      e.preventDefault();
+      const { x, y } = getCoords(e);
+      configureStroke();
+      drawCtx.beginPath();
+      drawCtx.moveTo(lastX, lastY);
+      drawCtx.lineTo(x, y);
+      drawCtx.stroke();
+      lastX = x;
+      lastY = y;
+    }
+
+    function endDraw() {
+      isDrawing = false;
+      drawCtx.globalAlpha = 1;
+      drawCtx.shadowBlur = 0;
+    }
+
+    drawCanvas.addEventListener('mousedown', startDraw);
+    drawCanvas.addEventListener('mousemove', moveDraw);
+    window.addEventListener('mouseup', endDraw);
+    drawCanvas.addEventListener('touchstart', startDraw, { passive: false });
+    drawCanvas.addEventListener('touchmove', moveDraw, { passive: false });
+    window.addEventListener('touchend', endDraw);
+
+    document.getElementById('btnUndo').addEventListener('click', () => {
+      if (history.length > 0) {
+        drawCtx.putImageData(history.pop(), 0, 0);
+      }
+    });
+
+    document.getElementById('btnClear').addEventListener('click', () => {
+      if (confirm('그린 내용을 모두 지울까요?')) {
+        pushHistory();
+        drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+      }
+    });
+
+    document.getElementById('btnSave').addEventListener('click', () => {
+      const merged = document.createElement('canvas');
+      merged.width = drawCanvas.width;
+      merged.height = drawCanvas.height;
+      const mCtx = merged.getContext('2d');
+      mCtx.drawImage(bgCanvas, 0, 0);
+      mCtx.drawImage(drawCanvas, 0, 0);
+      if (toggleGuide.checked) mCtx.drawImage(guideCanvas, 0, 0);
+
+      const link = document.createElement('a');
+      link.download = 'my-self-portrait.png';
+      link.href = merged.toDataURL('image/png');
+      link.click();
+    });
+
+    initPalette();
+    drawFaceGuide();
+  </script>
+</body>
+</html>
